@@ -67,6 +67,13 @@ GROSS_EQUITY_CAP_FRAC = 0.12
 PER_ORDER_EQUITY_CAP_FRAC = 0.05
 MIN_DELTA_USD = 200.0
 QTY_DECIMALS = 6
+# Venue qty increments, verified live from order refusals: BTC 0.00001,
+# ETH 0.0001, SOL 0.01. Orders off-increment are refused (422).
+QTY_DECIMALS_BY_SYMBOL = {
+    "BTC-PERP.HYPERLIQUID": 5,
+    "ETH-PERP.HYPERLIQUID": 4,
+    "SOL-PERP.HYPERLIQUID": 2,
+}
 MIN_ORDER_QTY = 0.0001
 ASSUMED_DRY_RUN_EQUITY = 100000.0
 MIN_SANITY_EQUITY = 0.0
@@ -220,14 +227,15 @@ def plan_order(
     clipped = abs(delta) > max_order_notional
     effective_notional = max_order_notional if clipped else abs(delta)
 
+    decimals = QTY_DECIMALS_BY_SYMBOL.get(symbol, QTY_DECIMALS)
     raw_qty = effective_notional / mid
-    qty = floor_qty(raw_qty, QTY_DECIMALS)
+    qty = floor_qty(raw_qty, decimals)
     if qty < MIN_ORDER_QTY:
         return None, "qty_below_minimum"
 
     # Guard against any residual rounding overshoot above the 5% cap.
     while qty >= MIN_ORDER_QTY and qty * mid > max_order_notional:
-        qty = floor_qty(qty - 10 ** (-QTY_DECIMALS), QTY_DECIMALS)
+        qty = floor_qty(qty - 10 ** (-decimals), decimals)
     if qty < MIN_ORDER_QTY:
         return None, "qty_below_minimum"
 
@@ -239,7 +247,7 @@ def plan_order(
             "asset_class": ASSET_CLASS,
             "side": side,
             "type": ORDER_TYPE,
-            "qty": format_qty(qty, QTY_DECIMALS),
+            "qty": format_qty(qty, decimals),
             "time_in_force": TIME_IN_FORCE,
         },
         reason,

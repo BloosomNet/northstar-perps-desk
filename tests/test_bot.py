@@ -122,7 +122,7 @@ class TestSignalAndSizing(unittest.TestCase):
         self.assertEqual(order["type"], "market")
         self.assertEqual(order["time_in_force"], "gtc")
         self.assertEqual(order["side"], "buy")
-        self.assertEqual(order["qty"], "0.010000")
+        self.assertEqual(order["qty"], "0.01000")  # BTC venue increment is 0.00001
         self.assertNotIn("position_effect", order)
 
         # Min qty check (0.0001)
